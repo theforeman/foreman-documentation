@@ -288,11 +288,23 @@ SOFTWARE.
 <li><a href="#configure-satellite-to-use-content-encrypted-with-ansible-vault">1.8. Configure Satellite to use content encrypted with Ansible Vault</a></li>
 </ul>
 </li>
-<li><a href="#refresh-the-ca-certificate-on-hosts">2. Refresh the CA certificate on hosts</a>
+<li><a href="#renew-certificates-in-satellite">2. Renew certificates in Satellite</a>
 <ul class="sectlevel2">
-<li><a href="#deploy-the-ca-certificate-on-a-host-with-remote-execution">2.1. Deploy the CA certificate on a host with remote execution</a></li>
-<li><a href="#deploy-the-ca-certificate-on-a-host-with-an-ansible-job">2.2. Deploy the CA certificate on a host with an Ansible job</a></li>
-<li><a href="#deploy-the-ca-certificate-on-a-host-manually">2.3. Deploy the CA certificate on a host manually</a></li>
+<li><a href="#renew-satellite-server-certificates">2.1. Renew Satellite&#160;Server certificates</a>
+<ul class="sectlevel3">
+<li><a href="#renew-self-signed-certificates-on-satellite-server">2.1.1. Renew self-signed certificates on Satellite&#160;Server</a></li>
+<li><a href="#renew-self-signed-ca-certificates">2.1.2. Renew self-signed CA certificates</a></li>
+<li><a href="#renew-a-custom-ssl-certificate-on-satellite-server">2.1.3. Renew a custom SSL certificate on Satellite&#160;Server</a></li>
+<li><a href="#renew-a-custom-server-ca-certificate">2.1.4. Renew a custom server CA certificate</a></li>
+</ul>
+</li>
+<li><a href="#refresh-the-ca-certificate-on-hosts">2.2. Refresh the CA certificate on hosts</a>
+<ul class="sectlevel3">
+<li><a href="#deploy-the-ca-certificate-on-a-host-with-remote-execution">2.2.1. Deploy the CA certificate on a host with remote execution</a></li>
+<li><a href="#deploy-the-ca-certificate-on-a-host-with-an-ansible-job">2.2.2. Deploy the CA certificate on a host with an Ansible job</a></li>
+<li><a href="#deploy-the-ca-certificate-on-a-host-manually">2.2.3. Deploy the CA certificate on a host manually</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li><a href="#control-user-access">3. Control user access</a>
@@ -1639,8 +1651,255 @@ vault_password_file = /etc/foreman-proxy/.ansible_vault_password</code></pre>
 </div>
 </div>
 <div class="sect1">
-<h2 id="refresh-the-ca-certificate-on-hosts"><a class="anchor" href="#refresh-the-ca-certificate-on-hosts"></a>2. Refresh the CA certificate on hosts</h2>
+<h2 id="renew-certificates-in-satellite"><a class="anchor" href="#renew-certificates-in-satellite"></a>2. Renew certificates in Satellite</h2>
 <div class="sectionbody">
+<div class="paragraph _abstract">
+<p>When the SSL or CA certificates on Satellite&#160;Server are about to expire or have changed, you want to renew them on Satellite&#160;Server and refresh the CA certificate on your hosts.
+This keeps the connections in your environment trusted and uninterrupted.</p>
+</div>
+<div class="sect2">
+<h3 id="renew-satellite-server-certificates"><a class="anchor" href="#renew-satellite-server-certificates"></a>2.1. Renew Satellite&#160;Server certificates</h3>
+<div class="paragraph _abstract">
+<p>You can renew default self-signed server and client certificates as well as the default self-signed certificate authority on Satellite&#160;Server to prevent them from expiring.
+You can also renew the custom SSL certificate as well as the custom certificate authority certificate on Satellite&#160;Server and on Capsule&#160;Server.</p>
+</div>
+<div class="sect3">
+<h4 id="renew-self-signed-certificates-on-satellite-server"><a class="anchor" href="#renew-self-signed-certificates-on-satellite-server"></a>2.1.1. Renew self-signed certificates on Satellite&#160;Server</h4>
+<div class="paragraph _abstract">
+<p>You can renew expired self-signed server and client certificates on Satellite&#160;Server to restore secure connections.
+You can also specify a custom validity period instead of the default 7300 days.</p>
+</div>
+<div class="ulist">
+<div class="title">Procedure</div>
+<ul>
+<li>
+<p>Renew server and client certificates:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">satellitectl deploy --certificate-renew</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To set a custom validity period, append <code>--certificate-validity-days <em>My_Days</em></code> with the validity period in days for the new certificate.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Verification</div>
+<ul>
+<li>
+<p>In your browser, go to your Satellite&#160;Server login page, for example, <code>https://satellite.example.com</code>, and inspect the certificate in the browser.
+This is typically displayed as a shield, padlock, or tune icon next to the address bar depending on your browser.</p>
+</li>
+<li>
+<p>On the command line, verify the new certificate validity period:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">echo | openssl s_client -connect 127.0.0.1:443 2&gt;/dev/null | openssl x509 -noout -dates</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The output displays the <code>notBefore</code> and <code>notAfter</code> dates of the certificate, where <code>notBefore</code> is the date when the certificate becomes valid and <code>notAfter</code> is the date when it expires.</p>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="renew-self-signed-ca-certificates"><a class="anchor" href="#renew-self-signed-ca-certificates"></a>2.1.2. Renew self-signed CA certificates</h4>
+<div class="paragraph _abstract">
+<p>The self-signed certificate authority (CA) certificate on your Satellite&#160;Server is valid for 20 years by default.
+If you need to renew it because the expiration date is close, follow the below procedure.</p>
+</div>
+<div class="ulist">
+<div class="title">Procedure</div>
+<ul>
+<li>
+<p>Renew CA certificates:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">satellitectl deploy --certificate-ca-renew</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To set a custom validity period, append <code>--certificate-ca-validity-days <em>My_Days</em></code> with the validity period in days for the new certificate.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Verification</div>
+<ul>
+<li>
+<p>In your browser, go to your Satellite&#160;Server login page, for example, <code>https://satellite.example.com</code>, and inspect the CA certificate in the browser.
+This is typically displayed as a shield, padlock, or tune icon next to the address bar depending on your browser.</p>
+</li>
+<li>
+<p>On the command line, verify the new certificate validity period:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">echo | openssl s_client -connect 127.0.0.1:443 2&gt;/dev/null</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The output displays the whole SSL connection information.
+Check the <code>NotBefore</code> and <code>NotAfter</code> dates of CA entry in the "Certificate chain" section, where <code>NotBefore</code> is the date when the certificate becomes valid and <code>NotAfter</code> is the date when it expires.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Next steps</div>
+<ul>
+<li>
+<p>Refresh the CA certificate on your Capsule&#160;Servers.
+For more information, see <a href="https://docs.redhat.com/en/documentation/red_hat_satellite/6.20/html/install/install-capsule-server#configure-capsule-server-with-ssl-certificates_connected">Configure Capsule&#160;Server with SSL certificates</a>.</p>
+</li>
+<li>
+<p>Refresh the CA certificate on your hosts.
+For more information, see <a href="https://docs.redhat.com/en/documentation/red_hat_satellite/6.20/html/administer/register-hosts-to-satellite#refresh-the-ca-certificate-on-hosts">Refresh the CA certificate on hosts</a>.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="renew-a-custom-ssl-certificate-on-satellite-server"><a class="anchor" href="#renew-a-custom-ssl-certificate-on-satellite-server"></a>2.1.3. Renew a custom SSL certificate on Satellite&#160;Server</h4>
+<div class="paragraph _abstract">
+<p>You can deploy a renewed custom SSL certificate on Satellite&#160;Server to replace an expiring certificate and maintain trusted access to the Satellite web UI and API.</p>
+</div>
+<div class="ulist">
+<div class="title">Prerequisites</div>
+<ul>
+<li>
+<p>You have created a new Certificate Signing Request (CSR) and sent it to the Certificate Authority to sign the certificate.
+Refer to the <a href="https://docs.redhat.com/en/documentation/red_hat_satellite/6.20/html/install/install-satellite-server#configure-satellite-server-with-a-custom-ssl-certificate">Configure Satellite&#160;Server with a custom SSL certificate</a> guide before creating a new CSR because the Server certificate must have X.509 v3 <code>Key Usage</code> and <code>Extended Key Usage</code> extensions with required values.
+In return, you will receive the Satellite&#160;Server certificate and CA bundle.</p>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Procedure</div>
+<ul>
+<li>
+<p>Deploy the renewed CA certificates to Satellite&#160;Server:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">satellitectl deploy \</span>
+--certificate-source custom_server \
+--certificate-server-certificate "<em>/root/satellite_cert/satellite_cert.pem</em>" \
+--certificate-server-key "<em>/root/satellite_cert/satellite_cert_key.pem</em>" \
+--certificate-server-ca-certificate "<em>/root/satellite_cert/ca_cert_bundle.pem</em>"</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="olist arabic">
+<div class="title">Verification</div>
+<ol class="arabic">
+<li>
+<p>Access the Satellite web UI from your local machine.
+For example, <code>https://satellite.example.com</code>.</p>
+</li>
+<li>
+<p>In your browser, view the certificate details to verify the deployed certificate.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect3">
+<h4 id="renew-a-custom-server-ca-certificate"><a class="anchor" href="#renew-a-custom-server-ca-certificate"></a>2.1.4. Renew a custom server CA certificate</h4>
+<div class="paragraph _abstract">
+<p>If you need to update the certification authority (CA) certificate that signed your Satellite&#160;Server and Capsule&#160;Servers certificates, add the new CA certificate and use a temporary dual CA certificate file to retain the HTTPS connections to your Satellite&#160;Server during the renewal.</p>
+</div>
+<div class="olist arabic">
+<div class="title">Procedure</div>
+<ol class="arabic">
+<li>
+<p>Check if the existing server certificate can be validated with the new CA certificate:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">openssl verify -CAfile <em>/root/satellite_cert/old_ca_cert_bundle.pem</em> /root/<em>satellite_cert/satellite_cert.pem</em></span></pre>
+</div>
+</div>
+</li>
+<li>
+<p>If the check did not succeed, use both the old and the new CA certificate while updating consumers.</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p>Add the new SSL certificate to the CA certificate file on Satellite&#160;Server and keep the old SSL certificate:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">cat <em>/root/satellite_cert/old_ca_cert_bundle.pem</em> <em>/root/satellite_cert/new_ca_cert_bundle.pem</em> &gt; <em>/root/satellite_cert/ca_cert_bundle.pem</em></span></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Renew the certificates on Satellite&#160;Server:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">satellitectl deploy \</span>
+--certificate-source custom_server \
+--certificate-server-certificate "<em>/root/satellite_cert/satellite_cert.pem</em>" \
+--certificate-server-key "<em>/root/satellite_cert/satellite_cert_key.pem</em>" \
+--certificate-server-ca-certificate "<em>/root/satellite_cert/ca_cert_bundle.pem</em>"</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Refresh the certificates on any Capsule&#160;Servers.</p>
+</li>
+<li>
+<p>Deploy the dual CA certificate on hosts.</p>
+</li>
+<li>
+<p>Remove the old certificate from the CA certificates file on Satellite&#160;Server, so the CA certificate file contains only the new SSL certificate:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">cat <em>/root/satellite_cert/new_ca_cert_bundle.pem</em> &gt; <em>/root/satellite_cert/ca_cert_bundle.pem</em></span></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p>Renew the certificates on Satellite&#160;Server:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">satellitectl deploy \</span>
+--certificate-source custom_server \
+--certificate-server-certificate "<em>/root/satellite_cert/satellite_cert.pem</em>" \
+--certificate-server-key "<em>/root/satellite_cert/satellite_cert_key.pem</em>" \
+--certificate-server-ca-certificate "<em>/root/satellite_cert/ca_cert_bundle.pem</em>"</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Refresh the certificates on any Capsule&#160;Servers.</p>
+</li>
+<li>
+<p>Deploy the new CA certificate on hosts.</p>
+</li>
+</ol>
+</div>
+<div class="ulist">
+<div class="title">Additional resources</div>
+<ul>
+<li>
+<p><a href="https://docs.redhat.com/en/documentation/red_hat_satellite/6.20/html/install/install-capsule-server#configure-capsule-server-with-ssl-certificates_connected">Configure Capsule&#160;Server with SSL certificates</a></p>
+</li>
+<li>
+<p><a href="https://docs.redhat.com/en/documentation/red_hat_satellite/6.20/html/administer/register-hosts-to-satellite#refresh-the-ca-certificate-on-hosts">Refresh the CA certificate on hosts</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="refresh-the-ca-certificate-on-hosts"><a class="anchor" href="#refresh-the-ca-certificate-on-hosts"></a>2.2. Refresh the CA certificate on hosts</h3>
 <div class="paragraph _abstract">
 <p>When you change the CA certificate on your Satellite&#160;Server, you must refresh the CA certificate on your hosts.</p>
 </div>
@@ -1672,8 +1931,8 @@ vault_password_file = /etc/foreman-proxy/.ansible_vault_password</code></pre>
 </li>
 </ul>
 </div>
-<div class="sect2">
-<h3 id="deploy-the-ca-certificate-on-a-host-with-remote-execution"><a class="anchor" href="#deploy-the-ca-certificate-on-a-host-with-remote-execution"></a>2.1. Deploy the CA certificate on a host with remote execution</h3>
+<div class="sect3">
+<h4 id="deploy-the-ca-certificate-on-a-host-with-remote-execution"><a class="anchor" href="#deploy-the-ca-certificate-on-a-host-with-remote-execution"></a>2.2.1. Deploy the CA certificate on a host with remote execution</h4>
 <div class="paragraph _abstract">
 <p>You can use remote execution (REX) with the Script provider to deploy the CA certificate.</p>
 </div>
@@ -1754,8 +2013,8 @@ For more information, see <a href="https://docs.redhat.com/en/documentation/red_
 </ul>
 </div>
 </div>
-<div class="sect2">
-<h3 id="deploy-the-ca-certificate-on-a-host-with-an-ansible-job"><a class="anchor" href="#deploy-the-ca-certificate-on-a-host-with-an-ansible-job"></a>2.2. Deploy the CA certificate on a host with an Ansible job</h3>
+<div class="sect3">
+<h4 id="deploy-the-ca-certificate-on-a-host-with-an-ansible-job"><a class="anchor" href="#deploy-the-ca-certificate-on-a-host-with-an-ansible-job"></a>2.2.2. Deploy the CA certificate on a host with an Ansible job</h4>
 <div class="paragraph _abstract">
 <p>You can use remote execution (REX) with the Ansible provider to deploy the CA certificate.</p>
 </div>
@@ -1836,8 +2095,8 @@ For more information, see <a href="https://docs.redhat.com/en/documentation/red_
 </ul>
 </div>
 </div>
-<div class="sect2">
-<h3 id="deploy-the-ca-certificate-on-a-host-manually"><a class="anchor" href="#deploy-the-ca-certificate-on-a-host-manually"></a>2.3. Deploy the CA certificate on a host manually</h3>
+<div class="sect3">
+<h4 id="deploy-the-ca-certificate-on-a-host-manually"><a class="anchor" href="#deploy-the-ca-certificate-on-a-host-manually"></a>2.2.3. Deploy the CA certificate on a host manually</h4>
 <div class="paragraph _abstract">
 <p>You can deploy the CA certificate on the host manually by rendering a public provisioning template, which provides the CA certificate.</p>
 </div>
@@ -1912,6 +2171,7 @@ For more information, see <a href="https://docs.redhat.com/en/documentation/red_
 </div>
 </li>
 </ul>
+</div>
 </div>
 </div>
 </div>
