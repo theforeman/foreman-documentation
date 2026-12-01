@@ -239,7 +239,7 @@ SOFTWARE.
 <h1>Installing orcharhino&#160;Proxy&#160;Server</h1>
 <div class="details">
 <span id="revnumber">version Nightly,</span>
-<span id="revdate">published Nov 2026</span>
+<span id="revdate">published Dec 2026</span>
 </div>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
@@ -267,6 +267,7 @@ SOFTWARE.
 </li>
 <li><a href="#add-lifecycle-environments-to-orcharhino-proxy-servers-by-using-web-ui">4. Add lifecycle environments to orcharhino&#160;Proxy&#160;Servers by using orcharhino management UI</a></li>
 <li><a href="#add-lifecycle-environments-to-orcharhino-proxy-servers-by-using-cli">5. Add lifecycle environments to orcharhino&#160;Proxy&#160;Servers by using Hammer CLI</a></li>
+<li><a href="#troubleshoot-host-header-rejection-on-orcharhino-proxy">Appendix A: Troubleshoot host header rejection on orcharhino&#160;Proxy</a></li>
 </ul>
 </div>
 </div>
@@ -1001,11 +1002,118 @@ Note the orcharhino&#160;Proxy ID of this record.</p>
 </div>
 </div>
 </div>
+<div class="sect1">
+<h2 id="troubleshoot-host-header-rejection-on-orcharhino-proxy"><a class="anchor" href="#troubleshoot-host-header-rejection-on-orcharhino-proxy"></a>Appendix A: Troubleshoot host header rejection on orcharhino&#160;Proxy</h2>
+<div class="sectionbody">
+<div class="paragraph _abstract">
+<p>If you receive a <code>403 Forbidden</code> error when connecting to a orcharhino&#160;Proxy&#160;Server, the request might be rejected by host header validation.
+If the hostname is legitimate, declare it as a server alias.</p>
+</div>
+<div class="paragraph">
+<p>orcharhino&#160;Server and each orcharhino&#160;Proxy&#160;Server maintain their lists of permitted hostnames independently.</p>
+</div>
+<div class="olist arabic">
+<div class="title">Procedure</div>
+<ol class="arabic">
+<li>
+<p>Confirm that the error is a <code>403 Forbidden</code> response from your orcharhino&#160;Proxy&#160;Server:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="$">curl --head --insecure https://<em>hostname.example.com</em>:8443/features</span></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight nowrap"><code class="language-none" data-lang="none">HTTP/1.1 403 Forbidden</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To inspect the response body, repeat the command without the <code>--head</code> option.
+The response body of a request that a orcharhino&#160;Proxy rejects is <code>Host not permitted</code>.</p>
+</div>
+</li>
+<li>
+<p>Verify that host header validation caused the rejection by checking the orcharhino&#160;Proxy&#160;Server journal for entries from <code>Rack::Protection::HostAuthorization</code>:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">journalctl --unit foreman-proxy --reverse --lines 50</span></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Confirm that the orcharhino&#160;Proxy enforces its list of permitted hostnames:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">journalctl --unit foreman-proxy --no-pager --grep "permitted_hosts is configured but not enforced" _SYSTEMD_INVOCATION_ID="$(systemctl show foreman-proxy.service --property=InvocationID --value)"</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>systemctl show</code> command returns the ID of the current orcharhino&#160;Proxy service invocation, which restricts the journal search to the time since the service last started.
+Without that restriction, a warning that an earlier version of the orcharhino&#160;Proxy logged can still match, because an update restarts the orcharhino&#160;Proxy without rebooting the host.</p>
+</div>
+<div class="paragraph">
+<p>If the output contains the warning, the orcharhino&#160;Proxy accepts any hostname, host header validation is not the cause of the error, and you must look for another cause.</p>
+</div>
+</li>
+<li>
+<p>Retrieve the FQDN and any server aliases that the orcharhino&#160;Proxy currently accepts:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">hostname --fqdn</span></pre>
+</div>
+</div>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">podman secret inspect foreman-proxy-settings-yml --showsecret --format "{{.SecretData}}" | grep ":permitted_hosts:"</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The orcharhino&#160;Proxy renders this list as a single-line JSON array, so the key and all of its values are on one line.</p>
+</div>
+<div class="paragraph">
+<p>If the list is empty or the key is missing, the orcharhino&#160;Proxy accepts every hostname and host header validation is not the cause of the error.
+If the list is not empty and <em>hostname.example.com</em> does not appear in either output, host header validation is rejecting the request.</p>
+</div>
+</li>
+<li>
+<p>Resolve the problem:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>If <em>hostname.example.com</em> is a legitimate alternate name for your orcharhino&#160;Proxy&#160;Server, declare it as a server alias.
+For more information, see <a href="https://docs.theforeman.org/nightly/Installing_Server/index-containerized-orcharhino.html#configure-orcharhino-proxy-with-an-alternate-cname">Configure orcharhino&#160;Proxy with an alternate CNAME</a>.</p>
+</li>
+<li>
+<p>If <em>hostname.example.com</em> is not a name you expect your orcharhino&#160;Proxy to answer, the request might indicate a misconfiguration in your network or a security concern.</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+<div class="ulist">
+<div class="title">Verification</div>
+<ul>
+<li>
+<p>After you configure a server alias, verify that the request succeeds:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="$">curl --head --insecure https://<em>hostname.example.com</em>:8443/features</span></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The response is no longer <code>403 Forbidden</code>.</p>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
 </div>
 <div id="footer">
 <div id="footer-text">
 Version Nightly<br>
-Last updated Nov 2026
+Last updated Dec 2026
 </div>
 </div>
 <script>
