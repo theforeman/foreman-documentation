@@ -16,11 +16,13 @@ Headings should be clear, concise, and use familiar keywords that help users und
 
 **Module-type-specific principles:**
 - **Concepts** (con_*.adoc): Do not start with a verb. Use a noun phrase and include nouns that appear in the body text.
-NOTE: If the concept is the first file in an assembly that contains procedures, it might need a verb-based heading.
+Exception: If the concept is the first file included in an assembly, follow the rules for assembly headings instead.
 - **Procedures** (proc_*.adoc): Start the heading with an imperative verb (e.g., "Configure...", "Create..."). Do not use gerunds.
 - **References** (ref_*.adoc): Do not start with a verb. Use a noun phrase and include nouns that appear in the body text.
-- **Assemblies** containing procedures: Start the heading with an imperative verb.
-- **Assemblies** containing only concepts or references: Do not start with a verb. Use a noun phrase.
+- **Assemblies** (assembly_*.adoc): Assembly files do not have a heading of their own.
+The heading of the concept that is included first in the assembly serves as the assembly heading.
+  - If the assembly contains at least one procedure, start the heading with an imperative verb.
+  - If the assembly contains only concepts or references, do not start the heading with a verb. Use a noun phrase.
 
 #### Examples
 
@@ -43,6 +45,10 @@ NOTE: If the concept is the first file in an assembly that contains procedures, 
 - Connect AI applications to the MCP server for {Project}
 - Configure {SmartProxy} and hosts to authenticate with SSH certificates during remote execution
 - Content and patch management with {Project}
+
+**Concept headings that serve as assembly headings:**
+- Manage host records in {Project}
+(`con_manage-host-records-in-project.adoc` is the first file in `assembly_manage-host-records-in-project.adoc`, which contains procedures.)
 
 #### Instructions
 
