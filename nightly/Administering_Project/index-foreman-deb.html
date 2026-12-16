@@ -279,9 +279,12 @@ SOFTWARE.
 </li>
 <li><a href="#data-control-settings-for-hosted-insights">3.3. Data control settings for hosted Insights</a>
 <ul class="sectlevel3">
-<li><a href="#minimize-collected-data">3.3.1. Minimize collected data</a></li>
-<li><a href="#obfuscate-hostnames-and-ip-addresses">3.3.2. Obfuscate hostnames and IP addresses</a></li>
-<li><a href="#remove-hosts-from-insights-inventory">3.3.3. Remove hosts from Insights inventory</a></li>
+<li><a href="#data-collected-by-inventory-upload">3.3.1. Data collected by Inventory Upload</a></li>
+<li><a href="#full-baseline-report-fields">3.3.2. Full baseline report fields</a></li>
+<li><a href="#minimal-baseline-report-fields">3.3.3. Minimal baseline report fields</a></li>
+<li><a href="#minimize-collected-data">3.3.4. Minimize collected data</a></li>
+<li><a href="#obfuscate-hostnames-and-ip-addresses">3.3.5. Obfuscate hostnames and IP addresses</a></li>
+<li><a href="#remove-hosts-from-insights-inventory">3.3.6. Remove hosts from Insights inventory</a></li>
 </ul>
 </li>
 <li><a href="#disable-hosted-insights">3.4. Disable hosted Insights</a></li>
@@ -1226,7 +1229,478 @@ For more information, see <a href="https://docs.theforeman.org/nightly/Managing_
 <p>You can configure how Foreman handles the data collected from hosts before uploading it to the Red&#160;Hat Hybrid Cloud Console and how Foreman handles hosts in the Red&#160;Hat Hybrid Cloud Console that are no longer managed by Foreman.</p>
 </div>
 <div class="sect3">
-<h4 id="minimize-collected-data"><a class="anchor" href="#minimize-collected-data"></a>3.3.1. Minimize collected data</h4>
+<h4 id="data-collected-by-inventory-upload"><a class="anchor" href="#data-collected-by-inventory-upload"></a>3.3.1. Data collected by Inventory Upload</h4>
+<div class="paragraph _abstract">
+<p>To understand how the Foreman Inventory Upload plugin transmits and structures host data, you can review its reporting paths and metadata.
+The plugin collects host data, assembles it into an inventory report, and uploads the report to Red&#160;Hat Hybrid Cloud Console.</p>
+</div>
+<div class="paragraph">
+<p>The fields that Foreman sends depend on whether <strong>Minimal data collection</strong> is enabled and on whether a host is also registered to <code>insights-client</code>.
+Foreman sends data to the Red&#160;Hat Hybrid Cloud Console through the following paths:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Baseline report (full)</strong>: The default field set that Foreman uploads for each host when <strong>Minimal data collection</strong> is <code>false</code>.</p>
+</li>
+<li>
+<p><strong>Baseline report (minimal)</strong>: The reduced field set that Foreman uploads for each host when <strong>Minimal data collection</strong> is <code>true</code>.</p>
+</li>
+<li>
+<p><strong>Forwarded <code>insights-client</code> data</strong>: Payloads that <code>insights-client</code> collects on the host and that Foreman forwards to the Red&#160;Hat Hybrid Cloud Console without inspecting or modifying them.</p>
+</li>
+</ul>
+</div>
+<div id="data-forwarded-from-the-insights-client" class="paragraph">
+<p>Because Foreman acts as a pass-through for the forwarded data, the payload contains only the fields that <code>insights-client</code> collects on the host.
+For more information about the data that <code>insights-client</code> collects, see the Red&#160;Hat Hybrid Cloud Console documentation on system information collected by Insights.</p>
+</div>
+<div class="paragraph">
+<p>Each inventory report that Foreman generates begins with the following metadata.
+Foreman does not add this metadata to forwarded <code>insights-client</code> data.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Report metadata fields</caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>report_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unique identifier that Foreman generates for the report.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>host_inventory_api_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Version of the host inventory API that the report targets.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>source</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Always <code>Satellite</code>, identifying Foreman as the reporting source.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>reporting_host_name</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hostname of the Foreman&#160;server that generates the report, obfuscated if hostname obfuscation is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>reporting_host_ips</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IP addresses of Foreman that generates the report, obfuscated if IP obfuscation is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>reporting_host_bios_uuid</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIOS UUID of Foreman that generates the report.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>source_metadata</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Metadata about the report source, including the Inventory Upload plugin version.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>report_slices</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Map of each report slice identifier to the number of hosts in that slice.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Each report slice contains a <code>report_slice_id</code> and an array of <code>hosts</code>.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="full-baseline-report-fields"><a class="anchor" href="#full-baseline-report-fields"></a>3.3.2. Full baseline report fields</h4>
+<div class="paragraph _abstract">
+<p>To assess data governance, security, and compliance requirements, you can review the complete set of system attributes that Foreman sends during a standard inventory synchronization.
+When <strong>Minimal data collection</strong> is <code>false</code>, Foreman sends the following fields for each host to the Red&#160;Hat Hybrid Cloud Console.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 2. Per-host fields</caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>fqdn</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fully qualified domain name of the host, obfuscated if hostname obfuscation is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>account</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Account number associated with the organization.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>subscription_manager_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Subscription Manager UUID of the host.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>satellite_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Subscription Manager UUID of the host, as recorded by Foreman.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>conversions</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Source and target operating system, converted packages, and conversion activity details, included only for hosts converted with convert2rhel.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_uuid</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System BIOS UUID.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>vm_uuid</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Virtual machine UUID, if the host is a virtual machine.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>insights_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Insights ID of the host, taken from the host&#8217;s <code>insights_id</code> fact.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ip_addresses</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">IP addresses of the host, obfuscated if IP obfuscation is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mac_addresses</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">MAC addresses of the host network interfaces.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>system_profile</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System hardware, operating system, and content profile.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>facts</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Foreman-specific facts in the <code>satellite</code> namespace.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Foreman metadata tags, such as organization, location, host group, lifecycle environment, and host parameters.</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 3. <code>system_profile</code> fields</caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>number_of_cpus</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Number of CPUs.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>number_of_sockets</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Number of CPU sockets.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cores_per_socket</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Number of cores per socket.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>system_memory_bytes</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Total system memory in bytes.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>network_interfaces</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Per-interface IPv4 and IPv6 addresses, MTU, MAC address, and interface name, with IP addresses obfuscated if IP obfuscation is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_vendor</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIOS vendor.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIOS version.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_release_date</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIOS release date.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cpu_flags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CPU feature flags.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>os_release</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Operating system name, version, and codename.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>os_kernel_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kernel release.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>arch</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Architecture.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>infrastructure_type</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Either <code>virtual</code> or <code>physical</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cloud_provider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Detected public cloud provider, such as <code>aws</code>, <code>gcp</code>, <code>azure</code>, or <code>alibaba</code>, if applicable.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>installed_products</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Installed Red&#160;Hat products, with product name and ID.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>installed_packages</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Installed packages, omitted when <strong>Exclude installed packages</strong> is enabled, and always excluded when <strong>Minimal data collection</strong> is enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>yum_repos</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enabled repositories bound to the host, with name, label, base URL, and GPG check status, included only when installed packages are included.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>satellite_managed</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Always <code>true</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 4. <code>satellite</code> namespace facts</caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>virtual_host_name</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name of the hypervisor host, for virtual machines.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>virtual_host_uuid</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Subscription Manager UUID of the hypervisor host, for virtual machines.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>satellite_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Version of Foreman.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>system_purpose_usage</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System purpose usage.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>system_purpose_role</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System purpose role.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>system_purpose_sla</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System purpose service level.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>distribution_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Operating system distribution version.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>satellite_instance_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unique identifier of the Foreman instance.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>is_simple_content_access</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Always <code>true</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>is_hostname_obfuscated</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the hostname was obfuscated in this report.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>organization_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Identifier of the organization that owns the host.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>An inventory report consists of a metadata document and one or more report slices that contain the host data.</p>
+</div>
+<div class="listingblock">
+<div class="title">Example of the report metadata</div>
+<div class="content">
+<pre class="highlight"><code class="language-json" data-lang="json">{
+  "report_id": "a1b2c3d4-0000-0000-0000-000000000000",
+  "host_inventory_api_version": "1.0",
+  "source": "Satellite",
+  "reporting_host_name": "satellite.example.com",
+  "source_metadata": {
+    "foreman_rh_cloud_version": "x.y.z"
+  },
+  "report_slices": {
+    "de92044d-9d77-4895-83c4-a476f5020519": {
+      "number_hosts": 1
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Example of a report slice that contains one host</div>
+<div class="content">
+<pre class="highlight"><code class="language-json" data-lang="json">{
+  "report_slice_id": "de92044d-9d77-4895-83c4-a476f5020519",
+  "hosts": [
+    {
+      "fqdn": "host.example.com",
+      "account": "123456789",
+      "subscription_manager_id": "9fc621b9-08c3-4085-a749-bfed38c3052e",
+      "satellite_id": "9fc621b9-08c3-4085-a749-bfed38c3052e",
+      "bios_uuid": "203F234F-58C7-4237-8DDF-A17A2838A66C",
+      "insights_id": "9fc621b9-08c3-4085-a749-bfed38c3052e",
+      "ip_addresses": ["192.168.0.10"],
+      "mac_addresses": ["52:54:00:00:00:01"],
+      "system_profile": {
+        "number_of_cpus": 1,
+        "number_of_sockets": 1,
+        "cores_per_socket": 1,
+        "system_memory_bytes": 3836579840,
+        "network_interfaces": [
+          {
+            "ipv4_addresses": ["192.168.0.10"],
+            "ipv6_addresses": [],
+            "mtu": 1500,
+            "mac_address": "52:54:00:00:00:01",
+            "name": "eth0"
+          }
+        ],
+        "bios_vendor": "SeaBIOS",
+        "bios_version": "1.16.1-1.el9",
+        "os_release": "RedHat 9.4 (Plow)",
+        "os_kernel_version": "5.14.0-427.el9.x86_64",
+        "arch": "x86_64",
+        "infrastructure_type": "virtual",
+        "installed_products": [
+          {
+            "name": "Red Hat Enterprise Linux for x86_64",
+            "id": "479"
+          }
+        ],
+        "installed_packages": ["kernel-5.14.0-427.el9.x86_64"],
+        "satellite_managed": true
+      },
+      "facts": [
+        {
+          "namespace": "satellite",
+          "facts": {
+            "satellite_version": "x.y.z",
+            "distribution_version": "9.4",
+            "satellite_instance_id": "a1b2c3d4-0000-0000-0000-000000000000",
+            "is_simple_content_access": true,
+            "is_hostname_obfuscated": false,
+            "organization_id": 1
+          }
+        }
+      ],
+      "tags": [
+        {"namespace": "satellite", "key": "organization", "value": "Default Organization"},
+        {"namespace": "satellite", "key": "organization_id", "value": "1"}
+      ]
+    }
+  ]
+}</code></pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="minimal-baseline-report-fields"><a class="anchor" href="#minimal-baseline-report-fields"></a>3.3.3. Minimal baseline report fields</h4>
+<div class="paragraph _abstract">
+<p>To verify compliance and data privacy requirements, you can review the specific system fields that Foreman sends when minimal data collection is enabled.
+When <strong>Minimal data collection</strong> is set to <code>true</code>, Foreman sends only the minimum data required to keep the Subscriptions service active.</p>
+</div>
+<div class="paragraph">
+<p>Minimal reports exclude hostnames, IP addresses, MAC addresses, network interfaces, installed packages, repositories, operating system release details, and Foreman tags.
+Because hostnames and IP addresses are not included, obfuscation and exclusion settings do not apply.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 5. Per-host fields in a minimal report</caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>account</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Account number associated with the organization.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>subscription_manager_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Subscription Manager UUID of the host.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>insights_id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Insights ID of the host, taken from the host&#8217;s <code>insights_id</code> fact.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_uuid</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System BIOS UUID.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_vendor</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIOS vendor.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bios_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIOS version.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>arch</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">System architecture.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>infrastructure_type</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Infrastructure type: <code>virtual</code> or <code>physical</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>system_profile</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Installed products, cores per socket, system memory, number of CPUs, and number of sockets.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cpu_socket(s)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Number of CPU sockets.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hypervisor_type</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hypervisor type, for hypervisor hosts.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hypervisor_version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hypervisor version, for hypervisor hosts.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>facts</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">For virtual machines, the <code>satellite</code> namespace <code>virtual_host_uuid</code> fact, which maps the guest to its hypervisor for the Subscriptions service.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>For an example of a minimal report, see <a href="#minimize-collected-data">Minimize collected data</a>.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="minimize-collected-data"><a class="anchor" href="#minimize-collected-data"></a>3.3.4. Minimize collected data</h4>
 <div class="paragraph _abstract">
 <p>Use minimal data collection to limit host data sent to Red&#160;Hat while keeping the Subscriptions service active.
 Other Insights services are disabled because they require installed package data.</p>
@@ -1330,7 +1804,7 @@ To remove existing data of a system, navigate to <strong>Inventory</strong> &gt;
 </div>
 </div>
 <div class="sect3">
-<h4 id="obfuscate-hostnames-and-ip-addresses"><a class="anchor" href="#obfuscate-hostnames-and-ip-addresses"></a>3.3.2. Obfuscate hostnames and IP addresses</h4>
+<h4 id="obfuscate-hostnames-and-ip-addresses"><a class="anchor" href="#obfuscate-hostnames-and-ip-addresses"></a>3.3.5. Obfuscate hostnames and IP addresses</h4>
 <div class="paragraph _abstract">
 <p>You can configure Foreman to obfuscate hostnames and IP addresses when uploading host data to Insights.
 Obfuscation ensures that sensitive identifying information is not exposed.</p>
@@ -1410,7 +1884,7 @@ If <strong>Minimal data collection</strong> is enabled, hostnames and IP address
 </div>
 </div>
 <div class="sect3">
-<h4 id="remove-hosts-from-insights-inventory"><a class="anchor" href="#remove-hosts-from-insights-inventory"></a>3.3.3. Remove hosts from Insights inventory</h4>
+<h4 id="remove-hosts-from-insights-inventory"><a class="anchor" href="#remove-hosts-from-insights-inventory"></a>3.3.6. Remove hosts from Insights inventory</h4>
 <div class="paragraph _abstract">
 <p>When hosts are removed from Foreman, they can also be removed from the inventory of Insights, either automatically or manually.</p>
 </div>
@@ -2397,7 +2871,7 @@ The following widgets are available:</p>
 <p>An overview of the configuration states and the number of hosts associated with it during the last reporting interval.
 The following table shows the descriptions of the possible configuration states.</p>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 1. Host configuration states</caption>
+<caption class="title">Table 6. Host configuration states</caption>
 <colgroup>
 <col style="width: 11.1111%;">
 <col style="width: 33.3333%;">
@@ -2509,7 +2983,7 @@ All products that are in the queue for synchronization, are unsynchronized or ha
 <p>An overview of the status of reports received from the <code>virt-who</code> daemon running on hosts in the environment.
 The following table shows the possible states.</p>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 2. virt-who configuration states</caption>
+<caption class="title">Table 7. virt-who configuration states</caption>
 <colgroup>
 <col style="width: 22.2222%;">
 <col style="width: 77.7778%;">
@@ -4058,7 +4532,7 @@ Use specific parameters whenever possible for better performance and precision.<
 </ul>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 3. Comparison operators accepted by search</caption>
+<caption class="title">Table 8. Comparison operators accepted by search</caption>
 <colgroup>
 <col style="width: 16.6666%;">
 <col style="width: 16.6666%;">
@@ -4127,7 +4601,7 @@ Returns matches that contain or not contain the values, respectively.</p></td>
 </tbody>
 </table>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 4. Logical operators accepted by search</caption>
+<caption class="title">Table 9. Logical operators accepted by search</caption>
 <colgroup>
 <col style="width: 40%;">
 <col style="width: 20%;">
