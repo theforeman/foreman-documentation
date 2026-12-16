@@ -9,18 +9,60 @@ A new subdirectory is created for each day that an incremental backup is perform
 The script requires a daily cron job.
 
 ifdef::containerized[]
-[source, bash, options="nowrap", subs="+quotes,verbatim,attributes"]
+Before you enable the cron job, create the backup destination and run the script on a Sunday to create the initial full backup.
+Use this script for all scheduled backups that write to this destination.
+The script records the latest successful backup in `.foreman-last-success`.
+On weekdays, it uses that backup as the base for the next incremental backup.
+If a run fails, the script leaves the record unchanged.
+Retain the full backup and each incremental backup in its chain until you no longer need to restore from that chain.
+
+[source, bash, options="nowrap", subs="verbatim,attributes"]
 ----
-#!/bin/bash -e
+#!/bin/bash
+set -euo pipefail
+
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 DESTINATION=/var/backup_directory
-if [[ $(date +%w) == 0 ]]; then
-  {foremanctl} backup "$DESTINATION"
-else
-  LAST=$(ls -td -- "$DESTINATION"/*/ | head -n 1)
-  {foremanctl} backup "$DESTINATION" --base-backup "$LAST"
+cd -- "$DESTINATION"
+destination=$PWD
+marker=.foreman-last-success
+die() { printf '%s\n' "$*" >&2; exit 1; }
+
+# All scheduled writers to this destination must use this lock.
+exec 9>.foreman-backup.lock
+flock -n 9 || die "Another scheduled backup is running."
+shopt -s nullglob
+declare -A before=()
+is_backup_name() { [[ $1 =~ ^foreman-backup-[0-9]\{8}T[0-9]\{6}$ ]]; }
+for dir in foreman-backup-*/; do
+    dir=${dir%/}
+    if is_backup_name "$dir"; then before[$dir]=1; fi
+done
+
+args=()
+if [[ $(date +%w) != 0 ]]; then
+    [[ -f $marker ]] || die 'Run a successful full backup before starting incrementals.'
+    IFS= read -r base < "$marker" || die 'Unreadable last-success marker; run a full backup.'
+    is_backup_name "$base" && [[ -f $base/metadata.yml && -f $base/config.snar && -f $base/pulp.snar ]] ||
+        die 'Invalid last-success backup; run a full backup.'
+    args=(--base-backup "$destination/$base")
 fi
-exit 0
+
+{foremanctl} backup "$destination" "${args[@]}"
+new=()
+for dir in foreman-backup-*/; do
+    dir=${dir%/}
+    if is_backup_name "$dir" && [[ ! -v 'before[$dir]' ]]; then new+=("$dir"); fi
+done
+[[ ${#new[@]} == 1 ]] || die 'Cannot identify exactly one new backup; last-success marker unchanged.'
+base=${new[0]}
+[[ -f $base/metadata.yml && -f $base/config.snar && -f $base/pulp.snar ]] ||
+    die 'New backup is missing required files; last-success marker unchanged.'
+
+temp=$(mktemp .foreman-last-success.XXXXXX)
+trap 'rm -f -- "$temp"' EXIT
+printf '%s\n' "$base" > "$temp"
+mv -T -- "$temp" "$marker"
 ----
 endif::[]
 ifndef::containerized[]
