@@ -917,6 +917,7 @@ SOFTWARE.
 </li>
 <li><a href="#api-request-authentication">11.1.2. API request authentication</a>
 <ul class="sectlevel4">
+<li><a href="#trust-the-satellite-ca-certificate-for-api-clients">Trust the Satellite CA certificate for API clients</a></li>
 <li><a href="#http-basic-authentication-for-the-satellite-api">HTTP Basic authentication for the Satellite API</a></li>
 <li><a href="#personal-access-tokens-for-the-satellite-api">Personal access tokens for the Satellite API</a></li>
 </ul>
@@ -1114,8 +1115,7 @@ SOFTWARE.
 </ul>
 </li>
 <li><a href="#certificate-trust-requirements-for-the-satellite-api">13.1.6. Certificate trust requirements for the Satellite API</a></li>
-<li><a href="#trust-the-satellite-ca-certificate-for-api-clients">13.1.7. Trust the Satellite CA certificate for API clients</a></li>
-<li><a href="#configure-satellite-to-use-content-encrypted-with-ansible-vault">13.1.8. Configure Satellite to use content encrypted with Ansible Vault</a></li>
+<li><a href="#configure-satellite-to-use-content-encrypted-with-ansible-vault">13.1.7. Configure Satellite to use content encrypted with Ansible Vault</a></li>
 </ul>
 </li>
 <li><a href="#renew-certificates-in-satellite">13.2. Renew certificates in Satellite</a>
@@ -25465,6 +25465,70 @@ provision=true" \
 <p>You must authenticate API calls to Satellite&#160;Server by using SSL certificates and valid user credentials, with options for HTTP basic authentication, SSL client certificates, or personal access tokens.</p>
 </div>
 <div class="sect4">
+<h5 id="trust-the-satellite-ca-certificate-for-api-clients"><a class="anchor" href="#trust-the-satellite-ca-certificate-for-api-clients"></a>Trust the Satellite CA certificate for API clients</h5>
+<div class="paragraph _abstract">
+<p>To send secure API requests to Satellite from a system that is not registered to Satellite, download the Satellite CA certificate and configure your API client to use it.
+Hosts registered to Satellite already trust the Satellite CA certificate.</p>
+</div>
+<div class="olist arabic">
+<div class="title">Procedure</div>
+<ol class="arabic">
+<li>
+<p>Download the CA certificate from your Satellite&#160;Server:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
+--output <em>satellite_ca_cert.crt</em> \
+http://<em>satellite.example.com</em>/unattended/public/foreman_raw_ca</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Configure your API client to use the CA certificate.
+For example, with <code>curl</code>, use the <code>--cacert <em>satellite_ca_cert.crt</em></code> option.
+For other API clients, use the corresponding option to specify a CA certificate.</p>
+</li>
+<li>
+<p>Optional: To trust the CA certificate for all API clients on your system, add the CA certificate to the system truststore:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">cp <em>satellite_ca_cert.crt</em> /etc/pki/ca-trust/source/anchors/</span>
+<span class="command" data-prompt="#">update-ca-trust extract</span></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="ulist">
+<div class="title">Verification</div>
+<ul>
+<li>
+<p>Enter an API request and verify that your client does not report an SSL certificate error:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
+--cacert <em>satellite_ca_cert.crt</em> \
+--request GET \
+--user <em>My_Username</em>:<em>My_Password</em> \
+https://<em>satellite.example.com</em>/api/v2/hosts</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If you added the CA certificate to the system truststore, omit the <code>--cacert</code> option.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Additional resources</div>
+<ul>
+<li>
+<p><a href="#refresh-the-ca-certificate-on-hosts">Refresh the CA certificate on hosts</a></p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
 <h5 id="http-basic-authentication-for-the-satellite-api"><a class="anchor" href="#http-basic-authentication-for-the-satellite-api"></a>HTTP Basic authentication for the Satellite API</h5>
 <div class="paragraph _abstract">
 <p>You must provide valid Satellite credentials to access the Satellite API.</p>
@@ -38188,67 +38252,7 @@ This certificate acts as both the server certificate to verify the encryption ke
 </div>
 </div>
 <div class="sect3">
-<h4 id="trust-the-satellite-ca-certificate-for-api-clients"><a class="anchor" href="#trust-the-satellite-ca-certificate-for-api-clients"></a>13.1.7. Trust the Satellite CA certificate for API clients</h4>
-<div class="paragraph _abstract">
-<p>Configure SSL authentication to enable secure API requests to Satellite by installing and trusting the CA certificate.</p>
-</div>
-<div class="olist arabic">
-<div class="title">Procedure</div>
-<ol class="arabic">
-<li>
-<p>Obtain a certificate from your Satellite&#160;Server by using one of the following options:</p>
-<div class="ulist">
-<ul>
-<li>
-<p>If you plan to call the API from a remote server, download the CA certificate:</p>
-<div class="listingblock terminal">
-<div class="content">
-<pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
---output /etc/pki/ca-trust/source/anchors/<em>satellite.example.com</em>-katello-server-ca.crt \
-http://satellite.example.com/pub/katello-server-ca.crt</pre>
-</div>
-</div>
-</li>
-<li>
-<p>If you plan to call the API directly on your Satellite&#160;Server, copy the certificate to the <code>/etc/pki/ca-trust/source/anchors</code> directory:</p>
-<div class="listingblock terminal">
-<div class="content">
-<pre class="nowrap"><span class="command" data-prompt="#">cp /var/www/html/pub/katello-server-ca.crt /etc/pki/ca-trust/source/anchors/<em>satellite.example.com</em>-katello-server-ca.crt</span></pre>
-</div>
-</div>
-</li>
-</ul>
-</div>
-</li>
-<li>
-<p>Add the certificate to the list of trusted CAs:</p>
-<div class="listingblock terminal">
-<div class="content">
-<pre class="nowrap"><span class="command" data-prompt="$">update-ca-trust extract</span></pre>
-</div>
-</div>
-</li>
-</ol>
-</div>
-<div class="ulist">
-<div class="title">Verification</div>
-<ul>
-<li>
-<p>Verify that your client trusts the Satellite SSL certificate by entering the API request without the <code>--cacert</code> option:</p>
-<div class="listingblock terminal">
-<div class="content">
-<pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
---request GET \
---user <em>My_Username</em>:<em>My_Password</em> \
-https://<em>satellite.example.com</em>/api/v2/hosts</pre>
-</div>
-</div>
-</li>
-</ul>
-</div>
-</div>
-<div class="sect3">
-<h4 id="configure-satellite-to-use-content-encrypted-with-ansible-vault"><a class="anchor" href="#configure-satellite-to-use-content-encrypted-with-ansible-vault"></a>13.1.8. Configure Satellite to use content encrypted with Ansible Vault</h4>
+<h4 id="configure-satellite-to-use-content-encrypted-with-ansible-vault"><a class="anchor" href="#configure-satellite-to-use-content-encrypted-with-ansible-vault"></a>13.1.7. Configure Satellite to use content encrypted with Ansible Vault</h4>
 <div class="paragraph _abstract">
 <p>You can encrypt sensitive Ansible data files with the Ansible Vault tool.
 To run Ansible content that contains encrypted files, configure Satellite to read the Vault password from a file.</p>
