@@ -256,8 +256,9 @@ SOFTWARE.
 </li>
 <li><a href="#api-request-authentication">1.2. API request authentication</a>
 <ul class="sectlevel3">
-<li><a href="#http-basic-authentication-for-the-satellite-api">1.2.1. HTTP Basic authentication for the Satellite API</a></li>
-<li><a href="#personal-access-tokens-for-the-satellite-api">1.2.2. Personal access tokens for the Satellite API</a></li>
+<li><a href="#trust-the-satellite-ca-certificate-for-api-clients">1.2.1. Trust the Satellite CA certificate for API clients</a></li>
+<li><a href="#http-basic-authentication-for-the-satellite-api">1.2.2. HTTP Basic authentication for the Satellite API</a></li>
+<li><a href="#personal-access-tokens-for-the-satellite-api">1.2.3. Personal access tokens for the Satellite API</a></li>
 </ul>
 </li>
 <li><a href="#install-the-satellite-ansible-modules">1.3. Install the Satellite Ansible modules</a></li>
@@ -1667,7 +1668,71 @@ provision=true" \
 <p>You must authenticate API calls to Satellite&#160;Server by using SSL certificates and valid user credentials, with options for HTTP basic authentication, SSL client certificates, or personal access tokens.</p>
 </div>
 <div class="sect3">
-<h4 id="http-basic-authentication-for-the-satellite-api"><a class="anchor" href="#http-basic-authentication-for-the-satellite-api"></a>1.2.1. HTTP Basic authentication for the Satellite API</h4>
+<h4 id="trust-the-satellite-ca-certificate-for-api-clients"><a class="anchor" href="#trust-the-satellite-ca-certificate-for-api-clients"></a>1.2.1. Trust the Satellite CA certificate for API clients</h4>
+<div class="paragraph _abstract">
+<p>To send secure API requests to Satellite from a system that is not registered to Satellite, download the Satellite CA certificate and configure your API client to use it.
+Hosts registered to Satellite already trust the Satellite CA certificate.</p>
+</div>
+<div class="olist arabic">
+<div class="title">Procedure</div>
+<ol class="arabic">
+<li>
+<p>Download the CA certificate from your Satellite&#160;Server:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
+--output <em>satellite_ca_cert.crt</em> \
+http://<em>satellite.example.com</em>/unattended/public/foreman_raw_ca</pre>
+</div>
+</div>
+</li>
+<li>
+<p>Configure your API client to use the CA certificate.
+For example, with <code>curl</code>, use the <code>--cacert <em>satellite_ca_cert.crt</em></code> option.
+For other API clients, use the corresponding option to specify a CA certificate.</p>
+</li>
+<li>
+<p>Optional: To trust the CA certificate for all API clients on your system, add the CA certificate to the system truststore:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="#">cp <em>satellite_ca_cert.crt</em> /etc/pki/ca-trust/source/anchors/</span>
+<span class="command" data-prompt="#">update-ca-trust extract</span></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="ulist">
+<div class="title">Verification</div>
+<ul>
+<li>
+<p>Enter an API request and verify that your client does not report an SSL certificate error:</p>
+<div class="listingblock terminal">
+<div class="content">
+<pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
+--cacert <em>satellite_ca_cert.crt</em> \
+--request GET \
+--user <em>My_Username</em>:<em>My_Password</em> \
+https://<em>satellite.example.com</em>/api/v2/hosts</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If you added the CA certificate to the system truststore, omit the <code>--cacert</code> option.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Additional resources</div>
+<ul>
+<li>
+<p><a href="https://docs.redhat.com/en/documentation/red_hat_satellite/6.20/html/administer/register-hosts-to-satellite#refresh-the-ca-certificate-on-hosts">Refresh the CA certificate on hosts</a></p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="http-basic-authentication-for-the-satellite-api"><a class="anchor" href="#http-basic-authentication-for-the-satellite-api"></a>1.2.2. HTTP Basic authentication for the Satellite API</h4>
 <div class="paragraph _abstract">
 <p>You must provide valid Satellite credentials to access the Satellite API.</p>
 </div>
@@ -1705,7 +1770,7 @@ The <code>Authorization</code> header requires the encoded credentials to be on 
 </div>
 </div>
 <div class="sect3">
-<h4 id="personal-access-tokens-for-the-satellite-api"><a class="anchor" href="#personal-access-tokens-for-the-satellite-api"></a>1.2.2. Personal access tokens for the Satellite API</h4>
+<h4 id="personal-access-tokens-for-the-satellite-api"><a class="anchor" href="#personal-access-tokens-for-the-satellite-api"></a>1.2.3. Personal access tokens for the Satellite API</h4>
 <div class="paragraph _abstract">
 <p>You can use Personal Access Tokens to authenticate API requests instead of passwords.
 Additionally, you can manage your security by setting expiration dates or revoking tokens at any time.</p>

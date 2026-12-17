@@ -237,7 +237,7 @@ SOFTWARE.
 <h1>Using the Foreman REST API</h1>
 <div class="details">
 <span id="revnumber">version 5.0,</span>
-<span id="revdate">published Dec 16 2026</span>
+<span id="revdate">published Dec 17 2026</span>
 </div>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
@@ -1214,41 +1214,33 @@ This certificate acts as both the server certificate to verify the encryption ke
 <div class="sect2">
 <h3 id="trust-the-foreman-ca-certificate-for-api-clients"><a class="anchor" href="#trust-the-foreman-ca-certificate-for-api-clients"></a>3.2. Trust the Foreman CA certificate for API clients</h3>
 <div class="paragraph _abstract">
-<p>Configure SSL authentication to enable secure API requests to Foreman by installing and trusting the CA certificate.</p>
+<p>To send secure API requests to Foreman from a system that is not registered to Foreman, download the Foreman CA certificate and configure your API client to use it.
+Hosts registered to Foreman already trust the Foreman CA certificate.</p>
 </div>
 <div class="olist arabic">
 <div class="title">Procedure</div>
 <ol class="arabic">
 <li>
-<p>Obtain a certificate from your Foreman&#160;server by using one of the following options:</p>
-<div class="ulist">
-<ul>
-<li>
-<p>If you plan to call the API from a remote server, download the CA certificate:</p>
+<p>Download the CA certificate from your Foreman&#160;server:</p>
 <div class="listingblock terminal">
 <div class="content">
 <pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
---output /etc/pki/ca-trust/source/anchors/<em>foreman.example.com</em>-katello-server-ca.crt \
-http://foreman.example.com/pub/katello-server-ca.crt</pre>
+--output <em>foreman_ca_cert.crt</em> \
+http://<em>foreman.example.com</em>/unattended/public/foreman_raw_ca</pre>
 </div>
 </div>
 </li>
 <li>
-<p>If you plan to call the API directly on your Foreman&#160;server, copy the certificate to the <code>/etc/pki/ca-trust/source/anchors</code> directory:</p>
-<div class="listingblock terminal">
-<div class="content">
-<pre class="nowrap"><span class="command" data-prompt="#">cp /var/www/html/pub/katello-server-ca.crt /etc/pki/ca-trust/source/anchors/<em>foreman.example.com</em>-katello-server-ca.crt</span></pre>
-</div>
-</div>
-</li>
-</ul>
-</div>
+<p>Configure your API client to use the CA certificate.
+For example, with <code>curl</code>, use the <code>--cacert <em>foreman_ca_cert.crt</em></code> option.
+For other API clients, use the corresponding option to specify a CA certificate.</p>
 </li>
 <li>
-<p>Add the certificate to the list of trusted CAs:</p>
+<p>Optional: To trust the CA certificate for all API clients on your system, add the CA certificate to the system truststore:</p>
 <div class="listingblock terminal">
 <div class="content">
-<pre class="nowrap"><span class="command" data-prompt="$">update-ca-trust extract</span></pre>
+<pre class="nowrap"><span class="command" data-prompt="#">cp <em>foreman_ca_cert.crt</em> /etc/pki/ca-trust/source/anchors/</span>
+<span class="command" data-prompt="#">update-ca-trust extract</span></pre>
 </div>
 </div>
 </li>
@@ -1258,15 +1250,27 @@ http://foreman.example.com/pub/katello-server-ca.crt</pre>
 <div class="title">Verification</div>
 <ul>
 <li>
-<p>Verify that your client trusts the Foreman SSL certificate by entering the API request without the <code>--cacert</code> option:</p>
+<p>Enter an API request and verify that your client does not report an SSL certificate error:</p>
 <div class="listingblock terminal">
 <div class="content">
 <pre class="nowrap"><span class="command" data-prompt="$">curl \</span>
+--cacert <em>foreman_ca_cert.crt</em> \
 --request GET \
 --user <em>My_Username</em>:<em>My_Password</em> \
 https://<em>foreman.example.com</em>/api/v2/hosts</pre>
 </div>
 </div>
+<div class="paragraph">
+<p>If you added the CA certificate to the system truststore, omit the <code>--cacert</code> option.</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="ulist">
+<div class="title">Additional resources</div>
+<ul>
+<li>
+<p><a href="https://docs.theforeman.org/5.0/Managing_Hosts/index-katello.html#refresh-the-ca-certificate-on-hosts">Refresh the CA certificate on hosts</a></p>
 </li>
 </ul>
 </div>
