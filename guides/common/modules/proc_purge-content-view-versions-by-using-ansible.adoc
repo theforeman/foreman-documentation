@@ -1,0 +1,64 @@
+:_mod-docs-content-type: PROCEDURE
+
+[id="purge-content-view-versions-by-using-ansible"]
+= Purge content view versions by using Ansible
+
+[role="_abstract"]
+You can purge excess numbers of content view versions on {Project} to limit disk space usage.
+By default, {Project} keeps every version of a content view.
+
+Removing content view versions is a tradeoff between disk space and possibly bandwidth during content synchronizations to {SmartProxyServers} and the possibility to roll back to older content snapshots.
+
+{Project} only considers deleting content view versions that are not part of any lifecycle environment.
+
+.Prerequisites
+* You have installed {Project} Ansible modules on your system.
+For more information, see {AnsibleDocURL}install-the-{project-context}-ansible-modules[Install the {Project} Ansible modules].
+
+.Procedure
+* Clean up content view versions:
++
+[source, yaml, options="nowrap", subs="+quotes,verbatim,attributes"]
+----
+---
+- name: "Purge content view versions"
+  connection: local
+  gather_facts: false
+  hosts: localhost
+  roles:
+    - role: {ansible-namespace}.content_view_version_cleanup
+      vars:
+        foreman_content_view_version_cleanup_keep: _My_Number_Of_Content_View_Versions_To_Keep_
+        foreman_organization: "_My_Organization_"
+        foreman_password: "_My_Password_"
+        foreman_server_url: "https://_{foreman-example-com}_"
+        foreman_username: "_My_Username_"
+...
+----
++
+If you want to limit the deletion of content view versions, append `foreman_content_view_version_cleanup_search: "name ~ _My_Content_View_Name_"` to filter your content views by a pattern.
+
+.Verification
+* Verify that {Project} deleted the content view versions:
++
+[source, yaml, options="nowrap", subs="+quotes,verbatim,attributes"]
+----
+- name: "Get content views"
+  {ansible-namespace}.resource_info:
+    organization: "_My_Organization_"
+    password: "_My_Password_"
+    resource: "content_views"
+    search: "name ~ _My_Content_View_Name_"
+    server_url: "https://_{foreman-example-com}_"
+    username: "_My_Username_"
+  register: result_content_views
+- name: "Show content views"
+  ansible.builtin.debug:
+    msg: "{{ result_content_views }}"
+----
+
+.Additional resources
+ifdef::katello[]
+* https://theforeman.github.io/foreman-ansible-modules/latest/roles/content_view_version_cleanup.html[theforeman.foreman.content_view_version_cleanup]
+endif::[]
+* {AdministeringDocURL}recover-from-a-full-disk[Recover from a full disk]
