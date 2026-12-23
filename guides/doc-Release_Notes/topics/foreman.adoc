@@ -112,6 +112,27 @@ The installer checks that `/var/lib/pgsql` has free space equal to at least twic
 This is a minimum check, not a guarantee of sufficient space: allow extra headroom and check any separate filesystems used by the cluster.
 The installer does not upgrade remote databases.
 
+Rebuild retained indexes after updating PostgreSQL::
+PostgreSQL 15.20 and 16.16 changed how PostgreSQL builds some B-tree indexes on character columns.
+If your PostgreSQL update retains indexes created before this change, the database integrity check can fail with `metapage incorrectly indicates that deduplication is safe` and stop backups.
+Newly created indexes do not need this repair.
+On CentOS Stream 9, this can occur later, when an update containing the PostgreSQL change becomes available for your {Project} deployment.
++
+After updating and restarting PostgreSQL, check any indexes retained from before the update.
+ifdef::katello[]
+Check each PostgreSQL instance used by your {ProjectServer} and by your {SmartProxyServers} that serve content.
+Rebuild indexes only on instances with affected indexes.
+endif::[]
+ifndef::containerized,foreman-deb[]
+For a local database on your {ProjectServer}, run `{foreman-maintain} health check --tags db-index`.
+endif::[]
+If you find affected indexes, schedule a maintenance window, ensure you have enough free disk space, and rebuild them.
+On a dedicated PostgreSQL instance with the default local connection, you can run `sudo -u postgres reindexdb -a` to rebuild indexes in all databases on that instance.
+This operation can block writes.
+For a shared, external, or containerized database, ask your database administrator to rebuild only the affected indexes.
+After rebuilding, verify the indexes and confirm that your backup completes.
+For details, see link:https://community.theforeman.org/t/48493[Check existing Foreman and Katello database indexes after updating PostgreSQL to 16.16].
+
 Duplicate organizations, locations, and host groups::
 During the upgrade, database migrations rename existing duplicate organizations, locations, and host groups with the same parent.
 The record with the lowest ID keeps its name; the others usually have their ID appended.
@@ -134,6 +155,11 @@ Custom Smart Proxy cipher restrictions might not apply to every enabled TLS vers
 On Ruby/OpenSSL builds without `SSLContext#ciphersuites=`, `tls_ciphers` does not restrict TLS 1.3 ciphers.
 A cipher string valid for only one TLS version can also leave another enabled version unrestricted by that string.
 Test the effective cipher configuration for each enabled TLS version.
+
+ifdef::containerized[]
+Unable to restore from backup when {Project} uses an external database::
+You currently cannot restore {Project} from a backup if your {Project} deployment is using an external database.
+endif::[]
 endif::[]
 
 ifdef::satellite,orcharhino[]
