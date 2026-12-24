@@ -97,6 +97,19 @@ endif::[]
 == Upgrade warnings
 
 ifndef::satellite,orcharhino[]
+Authorization changes for host templates and user settings::
+Accessing host templates through the API now requires `view_provisioning_templates` as well as access to the host.
+Rendered templates can contain sensitive host data, so review host access before granting this permission.
+Creating personal access tokens or SSH keys for another user, or viewing or changing another user's email notifications, now requires `edit_users` permission for that user as well as the existing action-specific permission.
+Ensure any `edit_users` filter includes the target user, and review custom roles and API clients before upgrading.
+
+Permissions after upgrading from a 5.1 release candidate::
+Foreman 5.1 release candidates included a migration that merged duplicate permissions and added a unique index on permission names.
+On affected installations, the merge could assign a permission to the wrong resource type and change role-filter associations.
+The migration was reverted before 5.1.0, but upgrading to 5.1.1 does not repair changes or remove the index on systems that already ran it.
+If you upgraded from a 5.1 release candidate, review your permissions and role filters.
+For details and follow-up, see https://projects.theforeman.org/issues/40103[#40103].
+
 Local PostgreSQL upgrades on Enterprise Linux 9::
 On Enterprise Linux 9, the installer upgrades eligible local PostgreSQL clusters to version 16.
 PostgreSQL 13 upgrades through version 15; PostgreSQL 15 upgrades directly to version 16.
@@ -105,6 +118,13 @@ Plan downtime and verify your backup before upgrading.
 The installer checks that `/var/lib/pgsql` has free space equal to at least twice the apparent size of `/var/lib/pgsql/data` for PostgreSQL 13, or once its size for PostgreSQL 15.
 This is a minimum check, not a guarantee of sufficient space: allow extra headroom and check any separate filesystems used by the cluster.
 The installer does not upgrade remote databases.
+
+Known issue: PostgreSQL 13 to 15 upgrade on CentOS Stream 9::
+An upgrade from PostgreSQL 13 to 15 can fail with `unrecognized parameter "pg_attver"` if the PostgreSQL 13 package includes the CVE-2026-6460 fix but the PostgreSQL 15 package does not.
+This package mismatch was reported on CentOS Stream 9 with PostgreSQL 13.23-11 and PostgreSQL 15.19.
+Before upgrading an affected system, check that a compatible PostgreSQL 15 package is available; PostgreSQL 15.20 includes the fix.
+{Project} upgrades eligible local PostgreSQL 13 clusters through version 15 to version 16.
+For details, see the link:https://community.theforeman.org/t/patternfly-5-to-patternfly-6-ui-feature-freeze/48167/18[community report].
 
 Rebuild retained indexes after updating PostgreSQL::
 PostgreSQL 15.20 and 16.16 changed how PostgreSQL builds some B-tree indexes on character columns.
