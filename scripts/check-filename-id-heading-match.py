@@ -28,7 +28,6 @@ ID_SUBSTITUTIONS = (
     ("{ISS-id}", "inter-server-synchronization"),
     ("{foreman-installer}", "foreman-installer"),
     ("{foremanctl}", "foremanctl"),
-    ("{awx-context}", "awx"),
     ("{awx-id}", "awx"),
     ("{provider-id}", "provider"),
     ("{compute-resource-id}", "compute-resource"),
